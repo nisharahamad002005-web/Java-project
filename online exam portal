@@ -1,0 +1,244 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+
+/**
+ * Online Exam Portal (GUI Version)
+ * Team: Nishar Ahamad, Mohd. Farhan Amin, Ravikant
+ * Supervisor: Mrs. Divya Singhal
+ */
+public class OnlineExamPortalGUI {
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(LoginFrame::new);
+    }
+}
+
+/* ========================= MODEL CLASSES ========================= */
+class Question {
+    String text;
+    String[] options;
+    int correct;
+
+    Question(String text, String[] options, int correct) {
+        this.text = text;
+        this.options = options;
+        this.correct = correct;
+    }
+}
+
+/* ========================= LOGIN WINDOW ========================= */
+class LoginFrame extends JFrame {
+    private final JTextField usernameField;
+    private final JPasswordField passwordField;
+
+    public LoginFrame() {
+        setTitle("Online Exam Portal - Login");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(400, 250);
+        setLocationRelativeTo(null);
+        setLayout(new GridLayout(5, 1, 10, 10));
+
+        JLabel title = new JLabel("Online Exam Portal", SwingConstants.CENTER);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        add(title);
+
+        usernameField = new JTextField();
+        passwordField = new JPasswordField();
+
+        add(new JLabel("Username:"));
+        add(usernameField);
+        add(new JLabel("Password:"));
+        add(passwordField);
+
+        JButton loginBtn = new JButton("Login");
+        add(loginBtn);
+
+        loginBtn.addActionListener(e -> loginAction());
+
+        setVisible(true);
+    }
+
+    private void loginAction() {
+        String user = usernameField.getText();
+        String pass = new String(passwordField.getPassword());
+
+        if (user.equalsIgnoreCase("teacher") && pass.equals("1234")) {
+            JOptionPane.showMessageDialog(this, "Welcome, Teacher!");
+            dispose();
+            new TeacherFrame();
+        } else if (user.equalsIgnoreCase("student") && pass.equals("1234")) {
+            JOptionPane.showMessageDialog(this, "Welcome, Student!");
+            dispose();
+            new StudentFrame();
+        } else {
+            JOptionPane.showMessageDialog(this, "Invalid Credentials!", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+}
+
+/* ========================= TEACHER WINDOW ========================= */
+class TeacherFrame extends JFrame {
+    private final JTextArea questionArea;
+    private final JTextField[] options = new JTextField[4];
+    private final JComboBox<Integer> correctBox;
+    private static final java.util.List<Question> questionBank = StudentFrame.questionBank;
+
+    public TeacherFrame() {
+        setTitle("Teacher - Create Exam");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(500, 400);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout(10, 10));
+
+        JLabel title = new JLabel("Create Questions", SwingConstants.CENTER);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        add(title, BorderLayout.NORTH);
+
+        JPanel centerPanel = new JPanel(new GridLayout(7, 2, 5, 5));
+        questionArea = new JTextArea(2, 30);
+        centerPanel.add(new JLabel("Question:"));
+        centerPanel.add(new JScrollPane(questionArea));
+
+        for (int i = 0; i < 4; i++) {
+            options[i] = new JTextField();
+            centerPanel.add(new JLabel("Option " + (i + 1) + ":"));
+            centerPanel.add(options[i]);
+        }
+
+        correctBox = new JComboBox<>(new Integer[]{1, 2, 3, 4});
+        centerPanel.add(new JLabel("Correct Option:"));
+        centerPanel.add(correctBox);
+
+        add(centerPanel, BorderLayout.CENTER);
+
+        JButton addBtn = new JButton("Add Question");
+        add(addBtn, BorderLayout.SOUTH);
+
+        addBtn.addActionListener(e -> addQuestion());
+        setVisible(true);
+    }
+
+    private void addQuestion() {
+        String text = questionArea.getText().trim();
+        String[] opts = new String[4];
+        for (int i = 0; i < 4; i++) opts[i] = options[i].getText().trim();
+
+        int correct = correctBox.getSelectedIndex() + 1;
+
+        if (text.isEmpty() || Arrays.stream(opts).anyMatch(String::isEmpty)) {
+            JOptionPane.showMessageDialog(this, "Please fill all fields!", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        questionBank.add(new Question(text, opts, correct));
+        JOptionPane.showMessageDialog(this, "Question Added Successfully!");
+        clearFields();
+    }
+
+    private void clearFields() {
+        questionArea.setText("");
+        for (JTextField f : options) f.setText("");
+        correctBox.setSelectedIndex(0);
+    }
+}
+
+/* ========================= STUDENT WINDOW ========================= */
+class StudentFrame extends JFrame {
+    static java.util.List<Question> questionBank = new ArrayList<>();
+    private int currentQuestionIndex = 0;
+    private int score = 0;
+    private final ButtonGroup group = new ButtonGroup();
+    private final JLabel questionLabel;
+    private final JRadioButton[] optionButtons = new JRadioButton[4];
+    private final JButton nextButton;
+
+    public StudentFrame() {
+        setTitle("Student - Take Exam");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(600, 350);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout(10, 10));
+
+        questionLabel = new JLabel("", SwingConstants.CENTER);
+        questionLabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        add(questionLabel, BorderLayout.NORTH);
+
+        JPanel optionsPanel = new JPanel(new GridLayout(4, 1, 5, 5));
+        for (int i = 0; i < 4; i++) {
+            optionButtons[i] = new JRadioButton();
+            group.add(optionButtons[i]);
+            optionsPanel.add(optionButtons[i]);
+        }
+        add(optionsPanel, BorderLayout.CENTER);
+
+        nextButton = new JButton("Next");
+        add(nextButton, BorderLayout.SOUTH);
+        nextButton.addActionListener(e -> nextQuestion());
+
+        if (questionBank.isEmpty()) {
+            // Add some demo questions if teacher hasn't added any
+            questionBank.add(new Question("What is JVM?",
+                    new String[]{"Java Virtual Machine", "Java Version Manager", "Just Virtual Machine", "Java Variable Method"}, 1));
+            questionBank.add(new Question("Which company developed Java?",
+                    new String[]{"Microsoft", "Oracle", "Sun Microsystems", "IBM"}, 3));
+        }
+
+        loadQuestion();
+        setVisible(true);
+    }
+
+    private void loadQuestion() {
+        if (currentQuestionIndex >= questionBank.size()) {
+            showResult();
+            return;
+        }
+
+        Question q = questionBank.get(currentQuestionIndex);
+        questionLabel.setText("Q" + (currentQuestionIndex + 1) + ": " + q.text);
+
+        for (int i = 0; i < 4; i++) {
+            optionButtons[i].setText(q.options[i]);
+            optionButtons[i].setSelected(false);
+        }
+    }
+
+    private void nextQuestion() {
+        int selected = -1;
+        for (int i = 0; i < 4; i++) {
+            if (optionButtons[i].isSelected()) {
+                selected = i + 1;
+                break;
+            }
+        }
+
+        if (selected == -1) {
+            JOptionPane.showMessageDialog(this, "Please select an answer!");
+            return;
+        }
+
+        if (selected == questionBank.get(currentQuestionIndex).correct) {
+            score++;
+        }
+
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questionBank.size()) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    private void showResult() {
+        double percent = (score * 100.0) / questionBank.size();
+        String msg = "Exam Completed!\n\nScore: " + score + "/" + questionBank.size() +
+                "\nPercentage: " + String.format("%.2f", percent) + "%";
+        if (percent >= 50) msg += "\nStatus: PASS ✅";
+        else msg += "\nStatus: FAIL ❌";
+
+        JOptionPane.showMessageDialog(this, msg, "Result", JOptionPane.INFORMATION_MESSAGE);
+        dispose();
+        new LoginFrame(); // Return to login screen
+    }
+}
